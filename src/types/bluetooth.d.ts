@@ -17,9 +17,9 @@ interface BluetoothCharacteristicProperties {
   readonly writableAuxiliaries: boolean;
 }
 
-interface BluetoothCharacteristicUUID extends String { }
-interface BluetoothDescriptorUUID extends String { }
-interface BluetoothServiceUUID extends String { }
+type BluetoothCharacteristicUUID = string;
+type BluetoothDescriptorUUID = string;
+type BluetoothServiceUUID = string;
 
 interface BluetoothDataFilter {
   readonly dataPrefix?: BufferSource;
@@ -66,7 +66,7 @@ interface Bluetooth {
   getDevices(): Promise<BluetoothDevice[]>;
   requestDevice(options?: RequestDeviceOptions): Promise<BluetoothDevice>;
   requestLEScan(options?: BluetoothLEScanOptions): Promise<BluetoothLEScan>;
-  readonly onavailabilitychanged: ((this: Bluetooth, ev: Event) => any) | null;
+  readonly onavailabilitychanged: ((this: Bluetooth, ev: Event) => unknown) | null;
   addEventListener(type: 'availabilitychanged', listener: (this: Bluetooth, event: Event) => void): void;
   addEventListener(type: string, listener: EventListenerOrEventListenerObject): void;
   removeEventListener(type: 'availabilitychanged', listener: (this: Bluetooth, event: Event) => void): void;
@@ -81,8 +81,8 @@ interface BluetoothDevice {
   connectGATT(): Promise<BluetoothRemoteGATTServer>;
   watchAdvertisements(): Promise<void>;
   unwatchAdvertisements(): void;
-  readonly onadvertisementreceived: ((this: BluetoothDevice, ev: BluetoothAdvertisingEvent) => any) | null;
-  readonly ongattserverdisconnected: ((this: BluetoothDevice, ev: Event) => any) | null;
+  readonly onadvertisementreceived: ((this: BluetoothDevice, ev: BluetoothAdvertisingEvent) => unknown) | null;
+  readonly ongattserverdisconnected: ((this: BluetoothDevice, ev: Event) => unknown) | null;
   addEventListener(type: 'advertisementreceived', listener: (this: BluetoothDevice, event: BluetoothAdvertisingEvent) => void): void;
   addEventListener(type: 'gattserverdisconnected', listener: (this: BluetoothDevice, event: Event) => void): void;
   addEventListener(type: string, listener: EventListenerOrEventListenerObject): void;

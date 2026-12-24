@@ -18,13 +18,13 @@ export function Brain({ scrollProgress, isExpanded, onClick }: BrainProps) {
   const { dominantState, bandPowers, isStreaming } = useEEGStore();
   
   // Load holo brain model
-  const { scene } = useGLTF('/models/brain.glb') as any;
+  const { scene } = useGLTF('/models/brain.glb');
   
   // Clone and prepare the model
   const brainModel = useMemo(() => {
     const clone = scene.clone(true);
-    clone.traverse((child: any) => {
-      if (child.isMesh) {
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
       }

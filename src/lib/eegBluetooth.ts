@@ -61,8 +61,8 @@ class EEGBluetoothManager {
         connected: false,
         samplingRate: SAMPLE_RATE[this.detectDeviceType(device)],
       }];
-    } catch (error: any) {
-      if (error.name === 'NotFoundError') {
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotFoundError') {
         return [];
       }
       throw error;

@@ -20,9 +20,10 @@ export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
   
   const { sessions } = useSessionStore();
   
+  const [now] = useState(() => Date.now());
+  
   // Calculate analytics
   const analytics = useMemo(() => {
-    const now = Date.now();
     const ranges = {
       '7d': 7 * 24 * 60 * 60 * 1000,
       '30d': 30 * 24 * 60 * 60 * 1000,
@@ -73,7 +74,7 @@ export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
       weeklyData: weeklyData.reverse(),
       insights: buildInsights(filteredSessions),
     };
-  }, [sessions, timeRange]);
+  }, [sessions, timeRange, now]);
   
   // Export data
   const handleExport = async () => {

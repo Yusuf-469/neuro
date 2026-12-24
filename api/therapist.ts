@@ -28,7 +28,7 @@ export default async function handler(req: Request): Promise<Response> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return json({ error: 'AI service is not configured' }, 503);
 
-  let body: any;
+  let body: { messages?: unknown; eeg?: { dominant?: unknown; quality?: unknown } } | null;
   try {
     body = await req.json();
   } catch {
@@ -36,9 +36,9 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   const history: Turn[] = (Array.isArray(body?.messages) ? body.messages : [])
-    .filter((m: any) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .filter((m: Partial<Turn> | null): m is Turn => (m?.role === 'user' || m?.role === 'assistant') && typeof m?.content === 'string' && !!m.content.trim())
     .slice(-MAX_TURNS)
-    .map((m: any) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
+    .map((m: Turn) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
   if (!history.length || history[history.length - 1].role !== 'user') return json({ error: 'No message to answer' }, 400);
 
   const eeg = body?.eeg;
@@ -76,7 +76,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
   if (!r.ok) return json({ error: 'AI service error' }, 502);
 
-  const data: any = await r.json().catch(() => null);
+  const data: { choices?: { message?: { content?: string } }[] } | null = await r.json().catch(() => null);
   const reply = data?.choices?.[0]?.message?.content?.trim();
   if (!reply) return json({ error: 'Empty reply' }, 502);
   return json({ reply, crisis });

@@ -21,13 +21,13 @@ export function Archive({ scrollProgress, isExpanded, onClick }: ArchiveProps) {
   const modelRef = useRef<THREE.Group>(null);
 
   // Load dashboard model
-  const { scene } = useGLTF('/models/dashboard.glb') as any;
+  const { scene } = useGLTF('/models/dashboard.glb');
 
   // Clone and prepare the model
   const dashboardModel = useMemo(() => {
     const clone = scene.clone(true);
-    clone.traverse((child: any) => {
-      if (child.isMesh) {
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
       }

@@ -5,6 +5,7 @@ import type { TherapyConversation, TherapyMessage, EEGContext } from '../types/f
 import { collection, addDoc, updateDoc, doc, query, where, orderBy, limit, getDocs, Timestamp } from 'firebase/firestore';
 import { db, COLLECTIONS } from '../lib/firebase';
 import { useEEGStore } from './eegStore';
+import type { ProcessedEEG } from '../types/eeg';
 
 interface TherapistState {
   // Current conversation
@@ -225,7 +226,7 @@ export const useTherapistStore = create<TherapistState>()(
 );
 
 // Simulate AI response when API is not available
-function simulateAIResponse(_userMessage: string, eegData: any): string {
+function simulateAIResponse(_userMessage: string, eegData: ProcessedEEG | null): string {
   const responses = {
     theta: [
       "I notice you're in a theta-dominant state, which is wonderful for creative exploration. What thoughts are emerging for you right now?",

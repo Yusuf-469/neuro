@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react';
+import { useRef, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF, Sphere, Float, Sparkles, MeshDistortMaterial, MeshTransmissionMaterial } from '@react-three/drei';
 import * as THREE from 'three';
@@ -20,13 +20,13 @@ export function Therapist({ scrollProgress, isExpanded, onClick }: TherapistProp
   const { dominantState } = useEEGStore();
   
   // Load therapist model (medical doctor)
-  const { scene } = useGLTF('/models/therapist.glb') as any;
+  const { scene } = useGLTF('/models/therapist.glb');
   
   // Clone and prepare the model
   const therapistModel = useMemo(() => {
     const clone = scene.clone(true);
-    clone.traverse((child: any) => {
-      if (child.isMesh) {
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
       }
@@ -47,7 +47,7 @@ export function Therapist({ scrollProgress, isExpanded, onClick }: TherapistProp
   }, [dominantState]);
   
   // Particle positions
-  const particlePositions = useMemo(() => {
+  const [particlePositions] = useState(() => {
     const count = 200;
     const positions = new Float32Array(count * 3);
     
@@ -62,7 +62,7 @@ export function Therapist({ scrollProgress, isExpanded, onClick }: TherapistProp
     }
     
     return positions;
-  }, []);
+  });
   
   // Animation
   useFrame((state, delta) => {
@@ -92,7 +92,7 @@ export function Therapist({ scrollProgress, isExpanded, onClick }: TherapistProp
       coreRef.current.scale.setScalar(breathe);
       
       // Distortion based on state
-      const material = coreRef.current.material as any;
+      const material = coreRef.current.material as THREE.Material & { distort?: number; speed?: number };
       if (material && typeof material.distort !== 'undefined') {
         material.distort = isSpeaking ? 0.4 : isTyping ? 0.2 : 0.1;
         material.speed = isSpeaking ? 5 : isTyping ? 2 : 1;

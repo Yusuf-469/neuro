@@ -3,7 +3,7 @@ import { subscribeWithSelector, persist } from 'zustand/middleware';
 import type { UserProfile, UserPreferences, UserAnalytics } from '../types/firebase';
 import { onAuthStateChanged, signInAnonymously, signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, Timestamp } from 'firebase/firestore';
 import { auth, db, COLLECTIONS } from '../lib/firebase';
 
 interface UserState {
@@ -27,6 +27,8 @@ interface UserState {
   setAnalytics: (analytics: UserAnalytics) => void;
   refreshProfile: () => Promise<void>;
 }
+
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   voiceSpeed: 'normal',
@@ -79,7 +81,7 @@ export const useUserStore = create<UserState>()(
               uid: user.uid,
               email: '',
               displayName: 'Neuro User',
-              createdAt: new Date() as any,
+              createdAt: Timestamp.now(),
               headsetPaired: null,
               preferences: get().preferences,
               therapistHistory: [],
@@ -89,8 +91,8 @@ export const useUserStore = create<UserState>()(
             
             await setDoc(doc(db, COLLECTIONS.USERS, user.uid), newProfile);
             set({ user, profile: newProfile, isLoading: false, isInitialized: true });
-          } catch (error: any) {
-            set({ error: error.message, isLoading: false });
+          } catch (error) {
+            set({ error: errorMessage(error), isLoading: false });
             throw error;
           }
         },
@@ -105,8 +107,8 @@ export const useUserStore = create<UserState>()(
               analytics: null,
               isInitialized: true 
             });
-          } catch (error: any) {
-            set({ error: error.message });
+          } catch (error) {
+            set({ error: errorMessage(error) });
             throw error;
           }
         },
@@ -119,8 +121,8 @@ export const useUserStore = create<UserState>()(
           try {
             await updateDoc(doc(db, COLLECTIONS.USERS, user.uid), updates);
             set({ profile: { ...profile, ...updates } });
-          } catch (error: any) {
-            set({ error: error.message });
+          } catch (error) {
+            set({ error: errorMessage(error) });
             throw error;
           }
         },
@@ -156,7 +158,7 @@ export const useUserStore = create<UserState>()(
                 uid: user.uid,
                 email: user.email || '',
                 displayName: user.displayName || 'Neuro User',
-                createdAt: new Date() as any,
+                createdAt: Timestamp.now(),
                 headsetPaired: null,
                 preferences: get().preferences,
                 therapistHistory: [],
@@ -167,8 +169,8 @@ export const useUserStore = create<UserState>()(
               await setDoc(docRef, newProfile);
               set({ profile: newProfile, isLoading: false, isInitialized: true });
             }
-          } catch (error: any) {
-            set({ error: error.message, isLoading: false, isInitialized: true });
+          } catch (error) {
+            set({ error: errorMessage(error), isLoading: false, isInitialized: true });
           }
         },
       }),

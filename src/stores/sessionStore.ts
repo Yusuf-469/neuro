@@ -5,6 +5,7 @@ import { collection, addDoc, updateDoc, doc, query, where, orderBy, limit, getDo
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage, COLLECTIONS, STORAGE_PATHS } from '../lib/firebase';
 import { useEEGStore } from './eegStore';
+import type { EEGStream, ProcessedEEG } from '../types/eeg';
 
 interface SessionState {
   // Current session
@@ -201,7 +202,7 @@ export const useSessionStore = create<SessionState>()(
 );
 
 // Helper functions
-function calculateSessionSummary(buffer: any[], duration: number): SessionSummary {
+function calculateSessionSummary(buffer: ProcessedEEG[], duration: number): SessionSummary {
   if (buffer.length === 0) {
     return {
       dominantStates: [],
@@ -236,7 +237,7 @@ function calculateSessionSummary(buffer: any[], duration: number): SessionSummar
   };
 }
 
-function convertToCSV(buffer: any[]): string {
+function convertToCSV(buffer: EEGStream[]): string {
   const header = 'timestamp,tp9,af7,af8,tp10\n';
   const rows = buffer.map((data) => 
     `${data.timestamp},${data.channels.tp9},${data.channels.af7},${data.channels.af8},${data.channels.tp10}`
