@@ -109,7 +109,7 @@ export class EEGProcessor {
       timestamp: Date.now(),
       bands,
       dominant: BAND_NAMES.reduce((best, b) => (bands[b] > bands[best] ? b : best), 'alpha' as BrainState),
-      coherence: 0.5 + Math.random() * 0.4,
+      coherence: hemisphereSync(window),
       quality: signalQuality(signal, offset),
     };
   }
@@ -151,4 +151,28 @@ function signalQuality(signal: Float64Array, offset: number): number {
   const variance = mean(signal.map((v) => (v - offset) ** 2));
   if (variance === 0) return 0;
   return Math.round((100 * variance) / (variance + offset * offset));
+}
+
+/**
+ * How closely the left and right sides move together, 0-1: the absolute correlation between the
+ * averaged left (first half) and right (second half) channels, e.g. TP9+AF7 against AF8+TP10.
+ */
+function hemisphereSync(window: Float32Array[]): number {
+  const half = Math.floor(window[0].length / 2);
+  if (half === 0) return 0;
+  const left = window.map((s) => mean(s.subarray(0, half)));
+  const right = window.map((s) => mean(s.subarray(half)));
+  const ml = mean(left);
+  const mr = mean(right);
+  let cov = 0;
+  let vl = 0;
+  let vr = 0;
+  for (let i = 0; i < left.length; i++) {
+    const a = left[i] - ml;
+    const b = right[i] - mr;
+    cov += a * b;
+    vl += a * a;
+    vr += b * b;
+  }
+  return vl && vr ? Math.min(1, Math.abs(cov) / Math.sqrt(vl * vr)) : 0;
 }

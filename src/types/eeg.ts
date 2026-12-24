@@ -21,7 +21,7 @@ export interface ProcessedEEG {
     gamma: number;    // 30-100 Hz (peak cognition, insight)
   };
   dominant: 'delta' | 'theta' | 'alpha' | 'beta' | 'gamma';
-  coherence: number;  // Cross-hemisphere sync
+  coherence: number;  // Left/right correlation, 0-1
   quality: number;    // Signal quality 0-100
 }
 

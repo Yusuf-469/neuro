@@ -53,3 +53,25 @@ describe('signal quality', () => {
     expect(run(new EEGProcessor(), 0).quality).toBe(0);
   });
 });
+
+describe('hemisphere sync', () => {
+  const sync = (left: (t: number) => number, right: (t: number) => number) => {
+    const p = new EEGProcessor();
+    let out: ProcessedEEG | null = null;
+    for (let i = 0; i < 256; i++) {
+      const t = i / 256;
+      out = p.push(Float32Array.of(left(t), left(t), right(t), right(t))) ?? out;
+    }
+    return out!.coherence;
+  };
+  const wave = (hz: number) => (t: number) => Math.sin(2 * Math.PI * hz * t);
+
+  it('is 1 when both sides carry the same wave', () => {
+    expect(sync(wave(10), wave(10))).toBeCloseTo(1, 5);
+  });
+
+  it('is near 0 for unrelated waves and 0 when one side is flat', () => {
+    expect(sync(wave(10), wave(17))).toBeLessThan(0.05);
+    expect(sync(wave(10), () => 0)).toBe(0);
+  });
+});
