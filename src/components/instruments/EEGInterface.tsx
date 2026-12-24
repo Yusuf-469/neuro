@@ -101,13 +101,14 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
   }, [device, startSession, startStreaming]);
   
   // Handle session end
-  const handleEndSession = useCallback(() => {
+  const handleEndSession = useCallback(async () => {
     stopStreaming();
-    clearBuffer();
     
+    // The summary and raw upload are built from the buffer, so clear it only afterwards
     if (currentSession) {
-      endSession();
+      await endSession().catch((error) => console.error('Failed to save session:', error));
     }
+    clearBuffer();
   }, [stopStreaming, clearBuffer, currentSession, endSession]);
   
   // Format duration
