@@ -5,7 +5,11 @@ import { collection, addDoc, updateDoc, doc, query, where, orderBy, limit, getDo
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage, COLLECTIONS, STORAGE_PATHS } from '../lib/firebase';
 import { useEEGStore } from './eegStore';
+import { useUserStore } from './userStore';
 import type { EEGStream, ProcessedEEG } from '../types/eeg';
+
+/** Owner of sessions recorded without signing in; these are never uploaded. */
+export const LOCAL_USER = 'local';
 
 interface SessionState {
   // Current session
@@ -42,10 +46,10 @@ export const useSessionStore = create<SessionState>()(
     
     // Start a new session
     startSession: async (deviceId: string) => {
-      const userId = 'anonymous'; // Get from user store in real implementation
+      const user = useUserStore.getState().user;
       
       const newSession: Omit<EEGSession, 'id'> = {
-        userId,
+        userId: user?.uid ?? LOCAL_USER,
         startedAt: Timestamp.now(),
         endedAt: null,
         duration: 0,
@@ -60,11 +64,14 @@ export const useSessionStore = create<SessionState>()(
         keyMoments: [],
       };
       
-      const docRef = await addDoc(collection(db, COLLECTIONS.SESSIONS), newSession);
+      // Without an account the session stays in this browser tab
+      const id = user
+        ? (await addDoc(collection(db, COLLECTIONS.SESSIONS), newSession)).id
+        : `local-${Date.now()}`;
       
       const session: EEGSession = {
         ...newSession,
-        id: docRef.id,
+        id,
       };
       
       set({ 
@@ -73,7 +80,7 @@ export const useSessionStore = create<SessionState>()(
         sessionStartTime: Date.now()
       });
       
-      return docRef.id;
+      return id;
     },
     
     // End current session
@@ -85,6 +92,7 @@ export const useSessionStore = create<SessionState>()(
       
       const endTime = Date.now();
       const duration = Math.floor((endTime - sessionStartTime) / 1000);
+      const isLocal = currentSession.userId === LOCAL_USER;
       
       // Calculate summary from buffer
       const buffer = eegStore.buffer;
@@ -92,7 +100,7 @@ export const useSessionStore = create<SessionState>()(
       
       // Upload raw data to storage
       let rawDataUrl: string | null = null;
-      if (eegStore.rawBuffer.length > 0) {
+      if (!isLocal && eegStore.rawBuffer.length > 0) {
         try {
           const csvData = convertToCSV(eegStore.rawBuffer);
           const blob = new Blob([csvData], { type: 'text/csv' });
@@ -105,12 +113,14 @@ export const useSessionStore = create<SessionState>()(
       }
       
       // Update session in Firestore
-      await updateDoc(doc(db, COLLECTIONS.SESSIONS, currentSession.id), {
-        endedAt: Timestamp.now(),
-        duration,
-        summary,
-        rawDataUrl,
-      });
+      if (!isLocal) {
+        await updateDoc(doc(db, COLLECTIONS.SESSIONS, currentSession.id), {
+          endedAt: Timestamp.now(),
+          duration,
+          summary,
+          rawDataUrl,
+        });
+      }
       
       const updatedSession: EEGSession = {
         ...currentSession,
@@ -162,7 +172,10 @@ export const useSessionStore = create<SessionState>()(
           sessions.push({ id: doc.id, ...doc.data() } as EEGSession);
         });
         
-        set({ sessions, isLoadingSessions: false });
+        set((state) => ({
+          sessions: [...state.sessions.filter((s) => s.userId === LOCAL_USER), ...sessions],
+          isLoadingSessions: false,
+        }));
       } catch (error) {
         console.error('Failed to load sessions:', error);
         set({ isLoadingSessions: false });
