@@ -2,7 +2,7 @@ export * from './eeg';
 export * from './firebase';
 
 // App State Types
-export type Instrument = 'brain' | 'therapist' | 'archive';
+export type Instrument = 'brain' | 'therapist' | 'archive' | 'history';
 
 export interface AppState {
   currentInstrument: Instrument | null;

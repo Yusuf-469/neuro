@@ -1,9 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { ArrowLeft, Download, TrendingUp, Brain, Clock, BarChart3, PieChart, Sparkles, Target, Award } from 'lucide-react';
+import { ArrowLeft, Download, TrendingUp, Brain, Clock, BarChart3, PieChart, Sparkles } from 'lucide-react';
 import { Archive } from '../3d';
-import { useSessionStore } from '../../stores';
+import { useSessionStore, useUserStore } from '../../stores';
 import { Button, IconButton } from '../ui/Button';
 import { buildInsights } from '../../lib/insights';
 import type { EEGSession } from '../../types/firebase';
@@ -18,7 +18,12 @@ interface AnalyticsInterfaceProps {
 export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
   
-  const { sessions } = useSessionStore();
+  const { sessions, loadSessions } = useSessionStore();
+  const userId = useUserStore((s) => s.user?.uid);
+  
+  useEffect(() => {
+    if (userId) loadSessions(userId);
+  }, [userId, loadSessions]);
   
   const [now] = useState(() => Date.now());
   
@@ -73,6 +78,7 @@ export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
       stateDistribution,
       weeklyData: weeklyData.reverse(),
       insights: buildInsights(filteredSessions),
+      hasDemo: filteredSessions.some((s) => s.deviceId === 'simulated'),
     };
   }, [sessions, timeRange, now]);
   
@@ -320,6 +326,9 @@ export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
               </div>
               
               <div className="space-y-4">
+                {analytics.hasDemo && (
+                  <p className="text-xs text-text-tertiary">Includes demo sessions, which use simulated data.</p>
+                )}
                 {analytics.insights.length === 0 && (
                   <p className="text-sm text-text-tertiary">Record a session to see insights here.</p>
                 )}
@@ -337,30 +346,11 @@ export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
                       style={{ backgroundColor: insight.color, boxShadow: `0 0 10px ${insight.color}` }}
                     />
                     <p className="text-sm text-text-secondary leading-relaxed">
-                      {insight.text} <span style={{ color: insight.color }} className="font-semibold">{insight.highlight}</span> {insight.suffix}
+                      {insight.text} <span style={{ color: insight.color }} className="font-semibold">{insight.highlight}</span>{insight.suffix.startsWith('.') ? '' : ' '}{insight.suffix}
                     </p>
                   </div>
                 ))}
               </div>
-            </div>
-            
-            {/* Actions */}
-            <div className="space-y-3 pt-2 animate-fade-in-up delay-400">
-              <Button
-                fullWidth
-                variant="primary"
-                icon={<Target className="w-4 h-4" />}
-                glow="cyan"
-              >
-                Find Therapist
-              </Button>
-              <Button
-                fullWidth
-                variant="secondary"
-                icon={<Award className="w-4 h-4" />}
-              >
-                Schedule Session
-              </Button>
             </div>
           </div>
         </div>
