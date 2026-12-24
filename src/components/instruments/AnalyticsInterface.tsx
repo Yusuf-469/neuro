@@ -5,7 +5,10 @@ import { ArrowLeft, Download, TrendingUp, Brain, Clock, BarChart3, PieChart, Spa
 import { Archive } from '../3d';
 import { useSessionStore } from '../../stores';
 import { Button, IconButton } from '../ui/Button';
+import { buildInsights } from '../../lib/insights';
 import type { EEGSession } from '../../types/firebase';
+
+const INSIGHT_COLORS = ['#00D4FF', '#5AC8FA', '#FF375F'];
 
 interface AnalyticsInterfaceProps {
   onBack: () => void;
@@ -67,6 +70,7 @@ export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
       avgQuality,
       stateDistribution,
       weeklyData: weeklyData.reverse(),
+      insights: buildInsights(filteredSessions),
     };
   }, [sessions, timeRange]);
   
@@ -319,19 +323,18 @@ export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
               </div>
             </div>
             
-            {/* AI Insights */}
+            {/* Insights */}
             <div className="futuristic-card p-6 animate-fade-in-up delay-300">
               <div className="flex items-center gap-2 mb-5">
                 <Sparkles className="w-4 h-4 text-cyan" />
-                <h3 className="text-sm text-text-secondary font-medium">AI Insights</h3>
+                <h3 className="text-sm text-text-secondary font-medium">Insights</h3>
               </div>
               
               <div className="space-y-4">
-                {[
-                  { color: '#00D4FF', text: 'Your theta states have increased', highlight: '23%', suffix: 'this month, indicating deeper meditation practice.' },
-                  { color: '#5AC8FA', text: 'Peak coherence achieved during', highlight: 'morning sessions', suffix: 'between 6-8 AM.' },
-                  { color: '#FF375F', text: 'Consider extending session duration for', highlight: 'deeper state exploration', suffix: '.' },
-                ].map((insight, i) => (
+                {analytics.insights.length === 0 && (
+                  <p className="text-sm text-text-tertiary">Record a session to see insights here.</p>
+                )}
+                {analytics.insights.map((text, i) => ({ ...text, color: INSIGHT_COLORS[i] })).map((insight, i) => (
                   <div 
                     key={i}
                     className="flex items-start gap-4 p-4 rounded-xl border transition-all duration-300 hover:border-opacity-50"
