@@ -7,8 +7,8 @@ A complete EEG toolkit with real-time brain monitoring, AI-powered therapy, and 
 ## Features
 
 ### 🧠 Brain - EEG Capture
-- Real-time EEG data acquisition via Web Bluetooth
-- Support for Muse 2/S, OpenBCI Ganglion, and generic BLE EEG devices
+- EEG capture over Web Bluetooth, with experimental packet parsers for Muse 2/S, OpenBCI Ganglion and generic BLE devices
+- Labelled demo data when no headset is connected
 - Live frequency band analysis (Delta, Theta, Alpha, Beta, Gamma)
 - Signal quality monitoring
 - Session recording and cloud storage
@@ -16,7 +16,7 @@ A complete EEG toolkit with real-time brain monitoring, AI-powered therapy, and 
 ### 💬 Therapist - AI Conversation
 - Voice-first AI therapy interface
 - EEG-aware responses that adapt to your mental state
-- DeepSeek API integration for intelligent responses
+- Free OpenRouter models, called through a server-side function
 - Conversation history and insights
 - Real-time brain state context
 
@@ -24,8 +24,8 @@ A complete EEG toolkit with real-time brain monitoring, AI-powered therapy, and 
 - Visual session history as a neural galaxy
 - State distribution analysis
 - Weekly trend tracking
-- AI-generated insights
-- Data export (CSV/PDF)
+- Insights worked out from your recorded sessions
+- Data export (CSV)
 
 ### 🔬 Model - Research Prediction Model
 - XGBoost classifier (healthy control vs mood disorder) trained on the public BRMH EEG dataset
@@ -50,21 +50,22 @@ Without a key, the chat falls back to clearly labelled scripted replies.
 | EEG | Web Bluetooth API |
 | Processing | Web Worker + FFT |
 | Database | Firebase |
-| AI | DeepSeek API |
+| AI | OpenRouter (Vercel Edge Function) |
+| Tests | Vitest, GitHub Actions |
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js 18+
-- npm or yarn
+- Node.js 22+
+- npm
 - Firebase project (for backend)
-- DeepSeek API key (optional, for AI therapist)
+- OpenRouter API key (optional, for the AI therapist)
 
 ### Installation
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/neuro.git
+git clone https://github.com/Yusuf-469/neuro.git
 cd neuro
 ```
 
@@ -78,23 +79,30 @@ npm install
 cp .env.example .env
 ```
 
-4. Add your Firebase and DeepSeek credentials to `.env`
+4. Add your Firebase credentials to `.env` (the OpenRouter key goes in the Vercel project settings, see above)
 
 5. Start development server:
 ```bash
 npm run dev
 ```
 
-### Building for Production
+### Checks and production build
 
 ```bash
+npm run lint
+npm test
 npm run build
 ```
+
+The tests cover the EEG signal processing (known sine waves must land in the right band), the
+session insights, and the prediction model: every held-out subject must get the same probability
+in the browser as in Python.
 
 ## Project Structure
 
 ```
 neuro/
+├── api/                 # AI therapist (Vercel Edge Function)
 ├── public/
 │   └── models/          # 3D models (brain, therapist, archive)
 ├── src/
@@ -102,10 +110,12 @@ neuro/
 │   │   ├── 3d/          # Three.js components
 │   │   ├── instruments/ # Full-screen interfaces
 │   │   └── ui/          # Reusable UI components
-│   ├── hooks/           # Custom React hooks
 │   ├── lib/             # Utilities and services
 │   │   ├── firebase.ts  # Firebase configuration
-│   │   └── eegBluetooth.ts # Bluetooth EEG manager
+│   │   ├── eegBluetooth.ts # Bluetooth EEG manager
+│   │   ├── eegProcessor.ts # FFT, band powers, left/right sync
+│   │   ├── neuroModel.ts # XGBoost model in the browser
+│   │   └── insights.ts  # Observations from recorded sessions
 │   ├── stores/          # Zustand state stores
 │   ├── types/           # TypeScript definitions
 │   └── workers/         # Web Workers (FFT processing)
@@ -160,23 +170,20 @@ Aggregated user analytics
 
 ## API Integration
 
-### DeepSeek AI Therapist
-The AI therapist uses DeepSeek's API to generate context-aware responses. The system prompt includes EEG state information for personalized interactions.
+### AI therapist
+The browser sends the last messages and, if a headset is connected, the dominant band and signal
+quality to `/api/therapist`. The system prompt and safety rules are added on the server:
 
-```typescript
-// Example context sent to AI
+```json
 {
-  role: 'user',
-  content: "How am I feeling? [Current EEG State: THETA dominant, Quality: 92%]"
+  "messages": [{ "role": "user", "content": "I can't focus today" }],
+  "eeg": { "dominant": "theta", "quality": 92 }
 }
 ```
 
-## Offline Capability
+## Buffering
 
-- EEG recording works fully offline
-- Data is buffered locally (5-minute rolling window)
-- Automatic sync when connection restored
-- Conflict resolution via timestamp
+Samples are kept in memory for the length of the session (5-minute rolling window) and uploaded when it ends.
 
 ## Browser Support
 
@@ -203,7 +210,7 @@ MIT License - see LICENSE file for details
 - Three.js community for 3D graphics
 - React Three Fiber team for React integration
 - Firebase for backend infrastructure
-- DeepSeek for AI capabilities
+- OpenRouter for access to free language models
 
 ---
 
