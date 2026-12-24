@@ -7,6 +7,7 @@ import { useEEGStore, useUserStore } from './stores';
 import { Button } from './components/ui/Button';
 import type { Instrument } from './types';
 import { ChevronDown, Zap, Sparkles, Activity, MessageCircle, FlaskConical } from 'lucide-react';
+import { Particles } from './components/ui/Particles';
 
 // Scroll sections configuration
 const SECTIONS = [
@@ -168,23 +169,7 @@ function App() {
         {/* Hero section */}
         <section className="h-screen flex flex-col items-center justify-center relative">
           {/* Floating particles */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            {[...Array(30)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute rounded-full animate-float"
-                style={{
-                  width: `${2 + Math.random() * 3}px`,
-                  height: `${2 + Math.random() * 3}px`,
-                  backgroundColor: i % 3 === 0 ? 'rgba(0, 212, 255, 0.4)' : i % 3 === 1 ? 'rgba(157, 0, 255, 0.3)' : 'rgba(255, 0, 110, 0.3)',
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  animationDelay: `${Math.random() * 5}s`,
-                  animationDuration: `${5 + Math.random() * 5}s`,
-                }}
-              />
-            ))}
-          </div>
+          <Particles count={30} colors={['rgba(0, 212, 255, 0.4)', 'rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']} size={[2, 5]} />
           
           <div className="text-center z-10 relative animate-fade-in-up">
             <div className="relative inline-block mb-6">

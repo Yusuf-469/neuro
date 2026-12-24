@@ -7,6 +7,7 @@ import { useSessionStore } from '../../stores';
 import { Button, IconButton } from '../ui/Button';
 import { buildInsights } from '../../lib/insights';
 import type { EEGSession } from '../../types/firebase';
+import { Particles } from '../ui/Particles';
 
 const INSIGHT_COLORS = ['#00D4FF', '#5AC8FA', '#FF375F'];
 
@@ -113,20 +114,7 @@ export function AnalyticsInterface({ onBack }: AnalyticsInterfaceProps) {
       />
       
       {/* Floating particles */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {[...Array(20)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-1 bg-purple/30 rounded-full animate-float"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 5}s`,
-              animationDuration: `${4 + Math.random() * 4}s`,
-            }}
-          />
-        ))}
-      </div>
+      <Particles count={20} colors={['rgba(157, 0, 255, 0.3)']} />
       
       {/* Header */}
       <header className="relative z-20 flex items-center justify-between p-5 border-b border-white/5">

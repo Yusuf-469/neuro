@@ -7,6 +7,7 @@ import { useTherapistStore, useEEGStore, useUserStore } from '../../stores';
 import { IconButton } from '../ui/Button';
 import type { TherapyMessage } from '../../types/firebase';
 import { askTherapist, CRISIS, CRISIS_REPLY } from '../../lib/therapistApi';
+import { Particles } from '../ui/Particles';
 
 interface TherapyInterfaceProps {
   onBack: () => void;
@@ -139,21 +140,7 @@ export function TherapyInterface({ onBack }: TherapyInterfaceProps) {
       />
       
       {/* Floating particles */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {[...Array(15)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-1 rounded-full animate-float"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              backgroundColor: i % 2 === 0 ? 'rgba(48, 209, 88, 0.4)' : 'rgba(0, 212, 255, 0.4)',
-              animationDelay: `${Math.random() * 5}s`,
-              animationDuration: `${4 + Math.random() * 4}s`,
-            }}
-          />
-        ))}
-      </div>
+      <Particles count={15} colors={['rgba(48, 209, 88, 0.4)', 'rgba(0, 212, 255, 0.4)']} />
       
       {/* Header */}
       <header className="relative z-20 flex items-center justify-between p-5 border-b border-white/5">
