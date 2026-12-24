@@ -5,6 +5,7 @@ import { ArrowLeft, Bluetooth, Battery, Signal, Play, Square, Circle, Brain, Act
 import { Brain as BrainModel } from '../3d';
 import { useEEGStore, useSessionStore, useUserStore } from '../../stores';
 import { eegBluetooth } from '../../lib/eegBluetooth';
+import { processSample, startProcessing } from '../../lib/fftWorker';
 import { Button, IconButton } from '../ui/Button';
 import type { ProcessedEEG } from '../../types/eeg';
 
@@ -16,7 +17,6 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
   const [sessionDuration, setSessionDuration] = useState(0);
   const [isConnecting, setIsConnecting] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const simulationRef = useRef<ReturnType<typeof setInterval> | null>(null);
   
   const {
     device,
@@ -31,6 +31,7 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
     startStreaming,
     stopStreaming,
     addEEGData,
+    addRawData,
     clearBuffer,
   } = useEEGStore();
   
@@ -57,26 +58,22 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
     };
   }, [isStreaming]);
   
-  // Simulate EEG data when streaming
+  // Stream from the headset, or from the simulator when none is connected
   useEffect(() => {
-    if (isStreaming) {
-      simulationRef.current = setInterval(() => {
-        const data = simulateEEGData();
-        addEEGData(data);
-      }, 50); // 20 FPS update rate
-    } else {
-      if (simulationRef.current) {
-        clearInterval(simulationRef.current);
-        simulationRef.current = null;
-      }
+    if (!isStreaming) return;
+
+    if (device) {
+      startProcessing(device.samplingRate);
+      eegBluetooth.onData((sample) => {
+        addRawData(sample);
+        processSample(sample);
+      });
+      return () => eegBluetooth.onData(null);
     }
-    
-    return () => {
-      if (simulationRef.current) {
-        clearInterval(simulationRef.current);
-      }
-    };
-  }, [isStreaming, addEEGData]);
+
+    const timer = setInterval(() => addEEGData(simulateEEGData()), 50);
+    return () => clearInterval(timer);
+  }, [isStreaming, device, addEEGData, addRawData]);
   
   // Handle device connection
   const handleConnect = useCallback(async () => {
@@ -201,6 +198,7 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
               <span className="text-lg font-mono font-semibold tracking-wider">
                 {formatDuration(sessionDuration)}
               </span>
+              {!device && <span className="text-xs text-text-tertiary">Demo data</span>}
             </div>
           )}
         </div>

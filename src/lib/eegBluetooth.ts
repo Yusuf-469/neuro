@@ -12,6 +12,9 @@ const GENERIC_EEG_SERVICE_UUID = '0000eeg0-0000-1000-8000-00805f9b34fb';
 
 export type EEGDeviceType = 'muse' | 'openbci' | 'generic';
 
+// Samples per second sent by each headset
+const SAMPLE_RATE: Record<EEGDeviceType, number> = { muse: 256, openbci: 200, generic: 256 };
+
 interface BluetoothConnection {
   device: BluetoothDevice;
   server: BluetoothRemoteGATTServer;
@@ -56,7 +59,7 @@ class EEGBluetoothManager {
         batteryLevel: 100,
         signalQuality: 0,
         connected: false,
-        samplingRate: 256,
+        samplingRate: SAMPLE_RATE[this.detectDeviceType(device)],
       }];
     } catch (error: any) {
       if (error.name === 'NotFoundError') {
@@ -143,7 +146,7 @@ class EEGBluetoothManager {
       batteryLevel,
       signalQuality: 100,
       connected: true,
-      samplingRate: 256,
+      samplingRate: SAMPLE_RATE[deviceType],
     };
   }
   
@@ -162,7 +165,7 @@ class EEGBluetoothManager {
   }
   
   // Set data callback
-  onData(callback: (data: EEGStream) => void): void {
+  onData(callback: ((data: EEGStream) => void) | null): void {
     this.onDataCallback = callback;
   }
   

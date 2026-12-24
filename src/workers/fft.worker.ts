@@ -2,7 +2,7 @@
 
 import { EEGProcessor } from '../lib/eegProcessor';
 
-const processor = new EEGProcessor();
+let processor = new EEGProcessor();
 
 self.onmessage = (event: MessageEvent) => {
   const { type, data } = event.data;
@@ -13,6 +13,9 @@ self.onmessage = (event: MessageEvent) => {
       if (result) self.postMessage({ type: 'processed', data: result });
       break;
     }
+    case 'config':
+      processor = new EEGProcessor(data.sampleRate);
+      break;
     case 'clear':
       processor.clear();
       break;
