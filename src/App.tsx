@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Preload } from '@react-three/drei';
 import { Brain, Therapist, Archive } from './components/3d';
-import { EEGInterface, TherapyInterface, ModelInterface } from './components/instruments';
+import { EEGInterface, TherapyInterface, ModelInterface, AnalyticsInterface } from './components/instruments';
 import { useEEGStore, useUserStore } from './stores';
 import { Button } from './components/ui/Button';
 import type { Instrument } from './types';
@@ -341,7 +341,11 @@ function App() {
       
       {/* Expanded instrument interfaces */}
       {expandedInstrument === 'brain' && (
-        <EEGInterface onBack={handleBack} />
+        <EEGInterface onBack={handleBack} onShowHistory={() => setExpandedInstrument('history')} />
+      )}
+      
+      {expandedInstrument === 'history' && (
+        <AnalyticsInterface onBack={() => setExpandedInstrument('brain')} />
       )}
       
       {expandedInstrument === 'therapist' && (

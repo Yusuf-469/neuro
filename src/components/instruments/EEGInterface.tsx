@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { ArrowLeft, Bluetooth, Battery, Signal, Play, Square, Circle, Brain, Activity, Wifi, WifiOff, Sparkles } from 'lucide-react';
+import { ArrowLeft, Bluetooth, Battery, Signal, Play, Square, Circle, Brain, Activity, Wifi, WifiOff, Sparkles, History } from 'lucide-react';
 import { Brain as BrainModel } from '../3d';
-import { useEEGStore, useSessionStore, useUserStore } from '../../stores';
+import { useEEGStore, useSessionStore } from '../../stores';
 import { eegBluetooth } from '../../lib/eegBluetooth';
 import { processSample, startProcessing } from '../../lib/fftWorker';
 import { Button, IconButton } from '../ui/Button';
@@ -12,9 +12,10 @@ import { Particles } from '../ui/Particles';
 
 interface EEGInterfaceProps {
   onBack: () => void;
+  onShowHistory: () => void;
 }
 
-export function EEGInterface({ onBack }: EEGInterfaceProps) {
+export function EEGInterface({ onBack, onShowHistory }: EEGInterfaceProps) {
   const [sessionDuration, setSessionDuration] = useState(0);
   const [isConnecting, setIsConnecting] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -37,7 +38,6 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
   } = useEEGStore();
   
   const { startSession, endSession, currentSession } = useSessionStore();
-  const { user } = useUserStore();
   
   // Timer for session duration
   useEffect(() => {
@@ -96,7 +96,7 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
   
   // Handle session start
   const handleStartSession = useCallback(() => {
-    startSession(device?.id || 'simulated');
+    startSession(device?.id || 'simulated').catch((error) => console.error('Failed to start session:', error));
     startStreaming();
     setSessionDuration(0);
   }, [device, startSession, startStreaming]);
@@ -393,13 +393,12 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
               {!isStreaming ? (
                 <Button
                   onClick={handleStartSession}
-                  disabled={!device && !user}
                   fullWidth
                   variant="success"
                   icon={<Play className="w-4 h-4" />}
                   glow="alpha"
                 >
-                  Start Session
+                  {device ? 'Start Session' : 'Start Demo Session'}
                 </Button>
               ) : (
                 <Button
@@ -410,6 +409,12 @@ export function EEGInterface({ onBack }: EEGInterfaceProps) {
                   glow="gamma"
                 >
                   End Session
+                </Button>
+              )}
+              
+              {!isStreaming && (
+                <Button onClick={onShowHistory} fullWidth variant="secondary" icon={<History className="w-4 h-4" />}>
+                  Session History
                 </Button>
               )}
             </div>
